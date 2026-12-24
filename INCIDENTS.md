@@ -8,3 +8,11 @@
 
 **Fix:** Added `+05:30` to the start time.
 
+## 2. "Leads today" drops back to zero
+
+**How I found it:** With AI help, I read `app.js` and saw the count was a variable in memory. The README says Lambda runs several copies and shuts idle ones down.
+
+**Cause:** Each copy kept its own count, and a new copy started at 0.
+
+**Fix:** `/api/stats` now counts today's leads (from midnight IST) in the database.
+
