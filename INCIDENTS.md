@@ -39,3 +39,11 @@
 **Cause:** `003` added an empty `content` column, then copied only rows where `content IS NOT NULL`. That matched no rows. The text was still in `body`.
 
 **Fix:** New migration `004` copies `body` into `content` where it is empty. `003` is unchanged because it already ran in production. The seed script now fills `content` too.
+
+## 6. Duplicate leads and thank-you emails
+
+**Found:** A test sending the same submission twice at once: 2 leads, 2 emails.
+
+**Cause:** `submission_id` was stored but never checked.
+
+**Fix:** Unique index (migration 005), save before emailing, skip the email for repeats. Old duplicate leads are kept.
