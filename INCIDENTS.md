@@ -16,3 +16,11 @@
 
 **Fix:** `/api/stats` now counts today's leads (from midnight IST) in the database.
 
+## 3. Leads list is slow
+
+**How I found it:** With AI help, I read the list route and saw database queries inside a loop. The README says each query takes about 10 ms.
+
+**Cause:** 2 extra queries per lead, so about 800 queries for 400 leads (around 8 seconds).
+
+**Fix:** One query now returns leads with owner name and notes count.
+
