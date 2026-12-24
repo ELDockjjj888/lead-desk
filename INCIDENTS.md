@@ -32,3 +32,10 @@
 
 **Fix:** Managers are limited to their team, and both routes use the same access rule.
 
+## 5. Notes empty after the database migration
+
+**How I found it:** With AI help, I read the migrations and checked the `WHERE` line in `003`.
+
+**Cause:** `003` added an empty `content` column, then copied only rows where `content IS NOT NULL`. That matched no rows. The text was still in `body`.
+
+**Fix:** New migration `004` copies `body` into `content` where it is empty. `003` is unchanged because it already ran in production. The seed script now fills `content` too.
