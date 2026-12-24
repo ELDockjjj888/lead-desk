@@ -24,3 +24,11 @@
 
 **Fix:** One query now returns leads with owner name and notes count.
 
+## 4. Sales manager can see Accounts leads
+
+**How I found it:** With AI help, I compared `access.js` with the rules in its own comment, then checked every route that reads a lead.
+
+**Cause:** Managers were treated like admins. Also, the lead detail and add note routes did not check access, so anyone signed in could use any lead id.
+
+**Fix:** Managers are limited to their team, and both routes use the same access rule.
+
