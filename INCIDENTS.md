@@ -1,0 +1,10 @@
+# Incidents
+
+## 1. Late-night leads missing from the morning summary
+
+**How I found it:** With AI help, I compared the two date lines in `digestWindow`. `end` had `+05:30` but `start` did not. I then wrote a test that runs in UTC, and it failed.
+
+**Cause:** The code (and README) assumed Lambda in Mumbai runs on IST. Lambda runs on UTC by default. So the summary started at 05:30 IST, and leads from 00:00 to 05:30 IST were skipped. It worked on an IST laptop, which hid the bug.
+
+**Fix:** Added `+05:30` to the start time.
+
