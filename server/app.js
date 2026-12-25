@@ -37,20 +37,18 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
   // Public enquiry form.
   app.post('/api/leads', async (req, res) => {
     const { name, email, phone, message, team, submission_id } = req.body ?? {};
-
     if (!name?.trim() || !email?.includes('@') || !message?.trim()) {
       return res.status(400).json({ error: 'Name, a valid email and a message are required' });
     }
-
     const leadTeam = TEAMS.includes(team) ? team : 'sales';
 
-    // Save first. The unique index rejects a repeat, even one that hits another copy of the API.
+    // Save first. A repeated submission_id inserts nothing.
     const result = db
       .prepare(
         `INSERT INTO leads (name, email, phone, message, team, submission_id) VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT (submission_id) DO NOTHING`,
       )
-      .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submission_id ?? null);
+      .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submission_id || null);
 
     if (result.changes === 0) {
       const existing = db.prepare('SELECT id FROM leads WHERE submission_id = ?').get(submission_id);
@@ -64,7 +62,8 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
         body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
       });
     } catch (err) {
-      console.error('Thank-you email failed', err); // the lead is already saved
+      // The lead is already saved, so don't fail the request.
+      console.error('Thank-you email failed:', err.message);
     }
 
     res.status(201).json({ id: Number(result.lastInsertRowid) });
@@ -80,13 +79,12 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
 
   app.get('/api/leads', requireUser, (req, res) => {
     const scope = leadScope(req.user);
-
     // One query for everything, instead of two extra queries per lead.
     const rows = db
       .prepare(
         `SELECT leads.*,
-          (SELECT name FROM users WHERE users.id = leads.owner_id) AS owner_name,
-          (SELECT COUNT(*) FROM notes WHERE notes.lead_id = leads.id) AS notes_count
+           (SELECT name FROM users WHERE users.id = leads.owner_id) AS owner_name,
+           (SELECT COUNT(*) FROM notes WHERE notes.lead_id = leads.id) AS notes_count
          FROM leads WHERE ${scope.where} ORDER BY created_at DESC`,
       )
       .all(...scope.params);
@@ -112,14 +110,12 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
   app.post('/api/leads/:id/notes', requireUser, (req, res) => {
     const text = req.body?.text?.trim();
     if (!text) return res.status(400).json({ error: 'Note text is required' });
-
     const lead = findVisibleLead(req.user, req.params.id);
     if (!lead) return res.status(404).json({ error: 'Lead not found' });
 
     const result = db
       .prepare('INSERT INTO notes (lead_id, author_id, body, content) VALUES (?, ?, ?, ?)')
       .run(lead.id, req.user.id, text, text);
-
     res.status(201).json({ id: Number(result.lastInsertRowid) });
   });
 
